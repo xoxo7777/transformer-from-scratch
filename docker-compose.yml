@@ -1,0 +1,41 @@
+version: "3.9"
+
+services:
+  train:
+    build: .
+    command: python src/main.py train
+    volumes:
+      - ./data:/app/data
+      - ./checkpoints:/app/checkpoints
+      - ./plots:/app/plots
+    environment:
+      - PYTHONPATH=/app
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  serve:
+    build: .
+    command: python src/main.py serve
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./checkpoints:/app/checkpoints
+    environment:
+      - PYTHONPATH=/app
+    depends_on:
+      - train
+
+  test:
+    build: .
+    command: pytest tests/ -v
+    volumes:
+      - ./tests:/app/tests
+      - ./src:/app/src
+    environment:
+      - PYTHONPATH=/app
